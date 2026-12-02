@@ -1,6 +1,9 @@
 ﻿using ICG.NetCore.Utilities.Email;
 using ICG.NetCore.Utilities.Email.SendGrid;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Microsoft.Extensions.DependencyInjection
 {
@@ -22,7 +25,14 @@ namespace Microsoft.Extensions.DependencyInjection
             //Bind additional services
             services.AddTransient<IEmailService, SendGridService>();
             services.AddTransient<ISendGridMessageBuilder, SendGridMessageBuilder>();
-            services.AddTransient<ISendGridSender, SendGridSender>();
+            services.AddTransient<SendGridSender>();
+            services.AddTransient<ISendGridSender>(sp => new DeliveryModeSendGridSender(
+                sp.GetRequiredService<SendGridSender>(),
+                sp.GetRequiredService<IOptions<EmailDeliveryOptions>>(),
+                sp.GetRequiredService<IEmailDeliveryModeResolver>(),
+                sp.GetRequiredService<IEmailOutbox>(),
+                sp.GetService<IHostEnvironment>(),
+                sp.GetService<ILogger<DeliveryModeSendGridSender>>()));
             services.Configure<SendGridServiceOptions>(configuration.GetSection(nameof(SendGridServiceOptions)));
         }
     }

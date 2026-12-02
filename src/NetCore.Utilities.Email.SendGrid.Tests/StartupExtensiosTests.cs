@@ -97,7 +97,8 @@ namespace ICG.NetCore.Utilities.Email.SendGrid.Tests
 
             //Assert
             Assert.NotNull(result);
-            Assert.IsType<SendGridSender>(result);
+            Assert.IsType<DeliveryModeSendGridSender>(result);
+            Assert.NotNull(services.GetService<SendGridSender>());
         }
     }
 }

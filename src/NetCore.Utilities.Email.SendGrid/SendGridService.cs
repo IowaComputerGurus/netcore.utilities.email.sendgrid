@@ -92,9 +92,7 @@ public class SendGridService : IEmailService
             bodyHtml, templateName);
 
         //Determine the key to use
-        var apiKey = _serviceOptions.SendGridApiKey;
-        if (!string.IsNullOrEmpty(senderKeyName))
-            apiKey = _serviceOptions.AdditionalApiKeys[senderKeyName];
+        var apiKey = ResolveApiKey(senderKeyName);
 
         //Send
         return _sender.SendMessage(apiKey, toSend);
@@ -158,9 +156,7 @@ public class SendGridService : IEmailService
         }
 
         //Determine the key to use
-        var apiKey = _serviceOptions.SendGridApiKey;
-        if (!string.IsNullOrEmpty(senderKeyName))
-            apiKey = _serviceOptions.AdditionalApiKeys[senderKeyName];
+        var apiKey = ResolveApiKey(senderKeyName);
 
         //Send
         return _sender.SendMessage(apiKey, toSend);
@@ -178,9 +174,7 @@ public class SendGridService : IEmailService
             ccAddressList, fileContent, fileName, subject, bodyHtml, templateName);
 
         //Determine the key to use
-        var apiKey = _serviceOptions.SendGridApiKey;
-        if (!string.IsNullOrEmpty(senderKeyName))
-            apiKey = _serviceOptions.AdditionalApiKeys[senderKeyName];
+        var apiKey = ResolveApiKey(senderKeyName);
 
         //Send
         return _sender.SendMessage(apiKey, toSend);
@@ -219,9 +213,7 @@ public class SendGridService : IEmailService
 
         var toSend = _messageBuilder.CreateMessage(fromAddress, fromName, toAddress, ccAddressList, subject, bodyHtml, templateName);
 
-        var apiKey = _serviceOptions.SendGridApiKey;
-        if (!string.IsNullOrEmpty(senderKeyName))
-            apiKey = _serviceOptions.AdditionalApiKeys[senderKeyName];
+        var apiKey = ResolveApiKey(senderKeyName);
 
         return _sender.SendMessage(apiKey, toSend);
     }
@@ -235,10 +227,22 @@ public class SendGridService : IEmailService
 
         var toSend = _messageBuilder.CreateMessageWithAttachment(fromAddress, fromName, toAddress, ccAddressList, fileContent, fileName, subject, bodyHtml, templateName);
 
-        var apiKey = _serviceOptions.SendGridApiKey;
-        if (!string.IsNullOrEmpty(senderKeyName))
-            apiKey = _serviceOptions.AdditionalApiKeys[senderKeyName];
+        var apiKey = ResolveApiKey(senderKeyName);
 
         return _sender.SendMessage(apiKey, toSend);
+    }
+
+    /// <summary>
+    ///     Determines the API key for the requested sender. Returns <c>null</c> when the key is not configured so the
+    ///     sender can apply the configured <see cref="EmailDeliveryOptions" /> (e.g. capture when unconfigured).
+    /// </summary>
+    private string ResolveApiKey(string senderKeyName)
+    {
+        if (string.IsNullOrEmpty(senderKeyName))
+            return _serviceOptions.SendGridApiKey;
+        return _serviceOptions.AdditionalApiKeys != null &&
+               _serviceOptions.AdditionalApiKeys.TryGetValue(senderKeyName, out var key)
+            ? key
+            : null;
     }
 }
