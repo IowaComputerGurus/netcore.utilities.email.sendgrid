@@ -76,6 +76,33 @@ namespace ICG.NetCore.Utilities.Email.SendGrid.Tests
         }
 
         [Fact]
+        public async Task Capture_ShouldCaptureBodies_FromMailHelperMessages()
+        {
+            //MailHelper stores the bodies in Contents rather than HtmlContent/PlainTextContent
+            var message = MailHelper.CreateSingleEmail(new EmailAddress("from@test.com"), new EmailAddress("to@test.com"),
+                "Welcome", "Hello in text", "<p>Hello in HTML</p>");
+
+            await Create(new EmailDeliveryOptions { Mode = EmailDeliveryMode.Capture }).SendMessage("key", message);
+
+            var captured = Assert.Single(await _outbox.ListAsync());
+            Assert.Equal("<p>Hello in HTML</p>", captured.HtmlBody);
+            Assert.Equal("Hello in text", captured.TextBody);
+        }
+
+        [Fact]
+        public async Task CaptureAndLive_ShouldSendTheFullMessage_AfterCapturing()
+        {
+            var message = MailHelper.CreateSingleEmail(new EmailAddress("from@test.com"), new EmailAddress("to@test.com"),
+                "Welcome", "Hello in text", "<p>Hello in HTML</p>");
+
+            await Create(new EmailDeliveryOptions { Mode = EmailDeliveryMode.CaptureAndLive }).SendMessage("key", message);
+
+            _live.Verify(l => l.SendMessage("key", It.Is<SendGridMessage>(m =>
+                m.Serialize().Contains("Hello in HTML") && m.Serialize().Contains("Hello in text"))), Times.Once);
+            Assert.Equal("<p>Hello in HTML</p>", Assert.Single(await _outbox.ListAsync()).HtmlBody);
+        }
+
+        [Fact]
         public async Task MissingApiKey_ShouldAutoCapture_OutsideProduction()
         {
             var result = await Create(new EmailDeliveryOptions()).SendMessage(null, Message());
