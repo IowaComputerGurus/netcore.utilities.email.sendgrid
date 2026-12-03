@@ -27,8 +27,8 @@ public static class SendGridMessageCaptureConverter
             From = ToAddress(message.From),
             ReplyTo = ToAddress(message.ReplyTo),
             Subject = message.Subject ?? personalizations.Select(p => p.Subject).FirstOrDefault(s => s != null),
-            HtmlBody = message.HtmlContent,
-            TextBody = message.PlainTextContent,
+            HtmlBody = message.HtmlContent ?? ContentOfType(message, "text/html"),
+            TextBody = message.PlainTextContent ?? ContentOfType(message, "text/plain"),
             RawContent = message.Serialize(),
             RawContentType = "application/json"
         };
@@ -56,6 +56,10 @@ public static class SendGridMessageCaptureConverter
 
         return captured;
     }
+
+    //MailHelper (and SendGridMessage.Serialize) keep the bodies in Contents rather than HtmlContent/PlainTextContent
+    private static string ContentOfType(SendGridMessage message, string mimeType) =>
+        message.Contents?.FirstOrDefault(c => string.Equals(c.Type, mimeType, StringComparison.OrdinalIgnoreCase))?.Value;
 
     private static CapturedEmailAddress ToAddress(EmailAddress address) =>
         address == null ? null : new CapturedEmailAddress(address.Email, address.Name);
